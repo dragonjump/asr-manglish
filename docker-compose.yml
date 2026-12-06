@@ -13,8 +13,16 @@ services:
       MAX_AUDIO_SECS: "120"
     volumes:
       - asr-manglish-models:/models
+    networks:
+      - default
+      - suarify-asr
     mem_limit: 2g
     restart: unless-stopped
 
 volumes:
   asr-manglish-models:
+
+networks:
+  suarify-asr:
+    name: suarify-asr
+    driver: bridge
