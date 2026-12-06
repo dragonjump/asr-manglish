@@ -16,7 +16,7 @@ services:
     networks:
       - default
       - suarify-asr
-    mem_limit: 2g
+    mem_limit: 3g
     restart: unless-stopped
 
 volumes:

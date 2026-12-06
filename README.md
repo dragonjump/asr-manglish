@@ -1,9 +1,13 @@
 # ASR Manglish
 
-Live + upload demo for [Scicom-intl/Tiny-Malaysian-STT-Transducer](https://huggingface.co/Scicom-intl/Tiny-Malaysian-STT-Transducer) via sherpa-onnx.
+Live + upload demo for Tiny Malaysian STT via sherpa-onnx:
 
-- **Live:** WebSocket streaming (`streaming/320ms`)
-- **Upload:** offline transducer v6
+- [Transducer](https://huggingface.co/Scicom-intl/Tiny-Malaysian-STT-Transducer) (more accurate)
+- [CTC](https://huggingface.co/Scicom-intl/Tiny-Malaysian-STT-CTC) (faster / smaller)
+
+- **Live:** WebSocket streaming (`streaming/320ms`) for either model
+- **Upload:** offline v6 for either model
+- **Stats:** collapsible decode timing / RTF panel
 - **URL:** https://asr-manglish.suarify.my
 
 ## Run
