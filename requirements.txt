@@ -1,0 +1,8 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+numpy==1.26.4
+soundfile==0.13.1
+sherpa-onnx==1.12.40
+huggingface_hub==0.30.2
+websockets==15.0.1

@@ -1,0 +1,20 @@
+services:
+  asr-manglish:
+    container_name: asr-manglish
+    image: asr-manglish
+    build: .
+    ports:
+      - "127.0.0.1:8004:8004"
+    environment:
+      HF_HOME: /models/hf
+      MODEL_REPO: Scicom-intl/Tiny-Malaysian-STT-Transducer
+      NUM_THREADS: "2"
+      MAX_UPLOAD_MB: "40"
+      MAX_AUDIO_SECS: "120"
+    volumes:
+      - asr-manglish-models:/models
+    mem_limit: 2g
+    restart: unless-stopped
+
+volumes:
+  asr-manglish-models:

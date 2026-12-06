@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b8f90">
+<title>ASR Manglish — Suarify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #1b8f90;
+    --brand-dark: #14706f;
+    --brand-soft: #e3f4f4;
+    --bg: #f1f6f8;
+    --card: #ffffff;
+    --text: #16222a;
+    --muted: #62727c;
+    --line: #e1e7ea;
+    --err: #c0392b;
+    --ok: #1f8a4c;
+    --shadow: 0 1px 2px rgba(16,40,70,.05), 0 10px 28px rgba(16,40,70,.06);
+    --page: radial-gradient(900px 520px at 4% -8%, rgba(27,143,144,.17), transparent 62%),
+            radial-gradient(820px 520px at 104% -4%, rgba(20,45,96,.11), transparent 58%),
+            linear-gradient(180deg, #f1fafa 0%, #ffffff 380px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--text);
+    font: 15px/1.5 "DM Sans", system-ui, sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 56px; }
+  header { margin-bottom: 20px; }
+  header .brand {
+    font-size: 13px; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--brand); margin: 0 0 4px;
+  }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; line-height: 1.2; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 10px;
+    padding: 10px 18px; cursor: pointer; transition: .15s;
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-dark); }
+  .btn-danger { background: #c0392b; color: #fff; }
+  .btn-ghost { background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.live { color: var(--ok); font-weight: 600; }
+  .status.err { color: var(--err); }
+  .pulse {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); margin-right: 6px; vertical-align: middle;
+    box-shadow: 0 0 0 0 rgba(31,138,76,.5);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(31,138,76,.45); }
+    70% { box-shadow: 0 0 0 10px rgba(31,138,76,0); }
+    100% { box-shadow: 0 0 0 0 rgba(31,138,76,0); }
+  }
+  canvas.wave {
+    display: block; width: 100%; height: 96px;
+    border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
+  }
+  .drop {
+    display: flex; align-items: center; gap: 12px;
+    border: 1.5px dashed var(--line); border-radius: 12px; padding: 16px;
+    cursor: pointer; transition: .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+  .drop input { display: none; }
+  .drop b { display: block; }
+  .drop span { color: var(--muted); font-size: 13px; }
+  audio { width: 100%; margin-top: 12px; height: 36px; }
+  .transcript {
+    min-height: 140px; max-height: 360px; overflow: auto;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 14px; white-space: pre-wrap; word-break: break-word;
+  }
+  .transcript:empty::before { content: "Transcript will appear here…"; color: var(--muted); font-family: "DM Sans", sans-serif; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 11px; font-size: 12px; color: var(--muted);
+  }
+  .chip b { color: var(--text); }
+  .tools { margin-left: auto; display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="brand">Suarify</p>
+      <h1>ASR Manglish</h1>
+      <p>Live or upload — Tiny Malaysian STT Transducer (Malay / English / Mandarin / Tamil)</p>
+    </header>
+
+    <div class="card">
+      <h2>Waveform</h2>
+      <canvas class="wave" id="wave" width="720" height="96"></canvas>
+      <div class="meta">
+        <span class="chip" id="readyChip">Model: <b>loading…</b></span>
+        <span class="chip">Sample rate: <b>16 kHz</b></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Live mic</h2>
+      <div class="row">
+        <button class="btn-primary" id="micBtn" disabled>Start listening</button>
+        <span class="status" id="micStatus">Waiting for model…</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Upload audio</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm">
+        <div>
+          <b>Drop a clip or click to choose</b>
+          <span>WAV / MP3 / M4A / OGG — up to ~2 minutes</span>
+        </div>
+      </label>
+      <audio id="player" controls hidden></audio>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-primary" id="uploadBtn" disabled>Transcribe</button>
+        <span class="status" id="uploadStatus"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">Transcription</h2>
+        <div class="tools">
+          <button class="btn-ghost" id="copyBtn" type="button">Copy</button>
+          <button class="btn-ghost" id="clearBtn" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="transcript" id="transcript" contenteditable="false"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const SAMPLE_RATE = 16000;
+  const wave = document.getElementById("wave");
+  const ctx2d = wave.getContext("2d");
+  const micBtn = document.getElementById("micBtn");
+  const micStatus = document.getElementById("micStatus");
+  const uploadBtn = document.getElementById("uploadBtn");
+  const uploadStatus = document.getElementById("uploadStatus");
+  const fileInput = document.getElementById("file");
+  const drop = document.getElementById("drop");
+  const player = document.getElementById("player");
+  const transcriptEl = document.getElementById("transcript");
+  const readyChip = document.getElementById("readyChip");
+  const copyBtn = document.getElementById("copyBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  let modelReady = false;
+  let listening = false;
+  let ws = null;
+  let mediaStream = null;
+  let audioCtx = null;
+  let processor = null;
+  let sourceNode = null;
+  let analyser = null;
+  let raf = 0;
+  let selectedFile = null;
+  let finalParts = [];
+  let partialText = "";
+
+  function setTranscript() {
+    const finals = finalParts.join(" ").trim();
+    const live = partialText.trim();
+    transcriptEl.textContent = [finals, live].filter(Boolean).join(" ").trim();
+  }
+
+  function appendFinal(text) {
+    text = (text || "").trim();
+    if (!text) return;
+    finalParts.push(text);
+    partialText = "";
+    setTranscript();
+  }
+
+  function drawIdle() {
+    const w = wave.width, h = wave.height;
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.strokeStyle = "#c9d5d8";
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, h / 2);
+    ctx2d.lineTo(w, h / 2);
+    ctx2d.stroke();
+  }
+
+  function drawWave() {
+    if (!analyser) { drawIdle(); return; }
+    const w = wave.width, h = wave.height;
+    const data = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.fillStyle = "#eef6f6";
+    ctx2d.fillRect(0, 0, w, h);
+    ctx2d.strokeStyle = "#1b8f90";
+    ctx2d.lineWidth = 2;
+    ctx2d.beginPath();
+    const step = data.length / w;
+    for (let x = 0; x < w; x++) {
+      const v = data[Math.floor(x * step)] / 128;
+      const y = (v * h) / 2;
+      if (x === 0) ctx2d.moveTo(x, y);
+      else ctx2d.lineTo(x, y);
+    }
+    ctx2d.stroke();
+    raf = requestAnimationFrame(drawWave);
+  }
+
+  function stopWave() {
+    cancelAnimationFrame(raf);
+    analyser = null;
+    drawIdle();
+  }
+
+  async function waitReady() {
+    for (let i = 0; i < 120; i++) {
+      try {
+        const r = await fetch("/ready");
+        if (r.ok) {
+          const j = await r.json();
+          modelReady = true;
+          readyChip.innerHTML = `Model: <b>ready</b> · offline v6 · stream 320ms`;
+          micBtn.disabled = false;
+          uploadBtn.disabled = !selectedFile;
+          micStatus.textContent = "Ready — click to speak";
+          micStatus.className = "status";
+          return;
+        }
+      } catch (_) {}
+      readyChip.innerHTML = `Model: <b>loading…</b>`;
+      await new Promise((res) => setTimeout(res, 1500));
+    }
+    readyChip.innerHTML = `Model: <b>failed</b>`;
+    micStatus.textContent = "Model failed to load";
+    micStatus.className = "status err";
+  }
+
+  function downsample(float32, inRate, outRate) {
+    if (inRate === outRate) return float32;
+    const ratio = inRate / outRate;
+    const n = Math.floor(float32.length / ratio);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = i * ratio;
+      const i0 = Math.floor(x);
+      const frac = x - i0;
+      const a = float32[i0] || 0;
+      const b = float32[i0 + 1] || a;
+      out[i] = a + (b - a) * frac;
+    }
+    return out;
+  }
+
+  function wsUrl() {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${location.host}/ws`;
+  }
+
+  async function startMic() {
+    if (!modelReady || listening) return;
+    finalParts = [];
+    partialText = "";
+    setTranscript();
+
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      video: false,
+    });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    sourceNode.connect(analyser);
+    drawWave();
+
+    const bufferSize = 4096;
+    processor = audioCtx.createScriptProcessor(bufferSize, 1, 1);
+    sourceNode.connect(processor);
+    processor.connect(audioCtx.destination);
+
+    ws = new WebSocket(wsUrl());
+    ws.binaryType = "arraybuffer";
+
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = () => reject(new Error("WebSocket failed"));
+    });
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "partial") {
+          partialText = msg.text || "";
+          setTranscript();
+        } else if (msg.type === "final") {
+          appendFinal(msg.text || "");
+        } else if (msg.type === "error") {
+          micStatus.textContent = msg.error || "ASR error";
+          micStatus.className = "status err";
+        }
+      } catch (_) {}
+    };
+
+    processor.onaudioprocess = (e) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const input = e.inputBuffer.getChannelData(0);
+      const pcm = downsample(input, audioCtx.sampleRate, SAMPLE_RATE);
+      ws.send(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength));
+    };
+
+    listening = true;
+    micBtn.textContent = "Stop";
+    micBtn.className = "btn-danger";
+    micStatus.innerHTML = '<span class="pulse"></span>Listening…';
+    micStatus.className = "status live";
+  }
+
+  async function stopMic() {
+    if (!listening) return;
+    listening = false;
+    micBtn.textContent = "Start listening";
+    micBtn.className = "btn-primary";
+    micStatus.textContent = "Stopping…";
+    micStatus.className = "status";
+
+    try {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "Done" }));
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    } catch (_) {}
+    try { ws && ws.close(); } catch (_) {}
+    ws = null;
+
+    try { processor && processor.disconnect(); } catch (_) {}
+    try { sourceNode && sourceNode.disconnect(); } catch (_) {}
+    try { mediaStream && mediaStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    try { audioCtx && audioCtx.close(); } catch (_) {}
+    processor = null;
+    sourceNode = null;
+    mediaStream = null;
+    audioCtx = null;
+    stopWave();
+    micStatus.textContent = "Ready — click to speak";
+  }
+
+  micBtn.addEventListener("click", async () => {
+    try {
+      if (listening) await stopMic();
+      else await startMic();
+    } catch (err) {
+      micStatus.textContent = err.message || String(err);
+      micStatus.className = "status err";
+      await stopMic();
+    }
+  });
+
+  function pickFile(file) {
+    if (!file) return;
+    selectedFile = file;
+    uploadBtn.disabled = !modelReady;
+    uploadStatus.textContent = file.name;
+    uploadStatus.className = "status";
+    const url = URL.createObjectURL(file);
+    player.src = url;
+    player.hidden = false;
+  }
+
+  fileInput.addEventListener("change", () => pickFile(fileInput.files[0]));
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    pickFile(e.dataTransfer.files[0]);
+  });
+
+  player.addEventListener("play", async () => {
+    try {
+      if (!audioCtx || audioCtx.state === "closed") {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const src = audioCtx.createMediaElementSource(player);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      src.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      drawWave();
+    } catch (_) {
+      // MediaElementSource can only be created once per element
+    }
+  });
+  player.addEventListener("pause", () => { /* keep last frame */ });
+  player.addEventListener("ended", stopWave);
+
+  uploadBtn.addEventListener("click", async () => {
+    if (!selectedFile || !modelReady) return;
+    uploadBtn.disabled = true;
+    uploadStatus.textContent = "Transcribing…";
+    uploadStatus.className = "status";
+    const fd = new FormData();
+    fd.append("file", selectedFile, selectedFile.name);
+    try {
+      const r = await fetch("/v1/transcribe", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      finalParts = [(j.text || "").trim()].filter(Boolean);
+      partialText = "";
+      setTranscript();
+      uploadStatus.textContent = `${j.duration_sec}s audio · ${j.elapsed_sec}s · ${j.model}`;
+    } catch (err) {
+      uploadStatus.textContent = err.message || String(err);
+      uploadStatus.className = "status err";
+    } finally {
+      uploadBtn.disabled = !selectedFile;
+    }
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    const t = transcriptEl.textContent || "";
+    if (!t) return;
+    try {
+      await navigator.clipboard.writeText(t);
+      copyBtn.textContent = "Copied";
+      setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+    } catch (_) {}
+  });
+  clearBtn.addEventListener("click", () => {
+    finalParts = [];
+    partialText = "";
+    setTranscript();
+  });
+
+  drawIdle();
+  waitReady();
+})();
+</script>
+</body>
+</html>

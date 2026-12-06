@@ -1,0 +1,33 @@
+# asr-manglish.suarify.my -> 187.77.148.10 (user-managed DNS)
+# Tiny Malaysian STT Transducer demo (live mic + upload)
+asr-manglish.suarify.my {
+	encode zstd gzip
+
+	log {
+		output file /var/log/caddy/asr-manglish.suarify.my.access.log {
+			roll_size 25MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format json
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+		-Server
+	}
+
+	request_body {
+		max_size 50MB
+	}
+
+	reverse_proxy 127.0.0.1:8004 {
+		flush_interval -1
+		transport http {
+			response_header_timeout 300s
+			read_timeout 300s
+		}
+	}
+}
